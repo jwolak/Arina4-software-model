@@ -47,7 +47,9 @@ namespace Arina4SoftwareModel::CPU {
           cpu_execute_instruction_mutex_{},
           cpu_execute_instruction_condition_variable_{},
           herkus_bus_{herkus_bus},
-          instruction_decoder_{std::move(instruction_decoder)} {}
+          instruction_decoder_{std::move(instruction_decoder)},
+          program_counter_{0},
+          rom_reply_queue_{} {}
 
     Cpu::~Cpu() = default;
 
@@ -55,6 +57,22 @@ namespace Arina4SoftwareModel::CPU {
         spdlog::info("[Cpu] Initialize() called...");
 
         spdlog::info("Subscribe to the Cpu topic on the HerkusBus");
+
+        spdlog::info("[Cpu] Subscribing to ROM reply topic...");
+        herkus_bus_.Subscribe(Common::HerkusBusTopics::kRomReplyTopic, [this](const std::string& topic, const nlohmann::json& payload) {
+            spdlog::debug("[Cpu] ROM reply on {}: {}", topic, payload.dump());
+
+            Common::Memory::DataByteMessage reply = payload.get<Common::Memory::DataByteMessage>();
+
+            {
+                std::lock_guard<std::mutex> lock(cpu_execute_instruction_mutex_);
+                rom_reply_queue_.push(reply);
+            }
+
+            cpu_execute_instruction_condition_variable_.notify_one();
+        });
+
+        spdlog::info("[Cpu] Subscribing to ALU reply topic...");
         herkus_bus_.Subscribe(Common::HerkusBusTopics::kAluReplyTopic, [this](const std::string& topic, const nlohmann::json& message_payload) {
             spdlog::debug("[Cpu] Received message on topic {}: {}", topic, message_payload.dump());
             Common::ALU::AluReplyMessage alu_reply_message = message_payload.get<Common::ALU::AluReplyMessage>();
