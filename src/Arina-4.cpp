@@ -99,16 +99,6 @@ namespace Arina4SoftwareModel::arina4 {
             return false;
         }
 
-        if (cpu_->Initialize() == false) {
-            spdlog::error("[Arina4] Cannot start CPU: not initialized");
-            return false;
-        }
-
-        if (cpu_->StartCpu() == false) {
-            spdlog::error("[Arina4] Failed to start CPU execution");
-            return false;
-        }
-
         if (alu_->Initialize() == false) {
             spdlog::error("[Arina4] Cannot start ALU: not initialized");
             return false;
@@ -116,6 +106,16 @@ namespace Arina4SoftwareModel::arina4 {
 
         if (alu_->StartArithmeticAndLogicalUnit() == false) {
             spdlog::error("[Arina4] Failed to start ALU execution");
+            return false;
+        }
+
+        if (cpu_->Initialize() == false) {
+            spdlog::error("[Arina4] Cannot start CPU: not initialized");
+            return false;
+        }
+
+        if (cpu_->StartCpu() == false) {
+            spdlog::error("[Arina4] Failed to start CPU execution");
             return false;
         }
 
