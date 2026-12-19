@@ -102,8 +102,8 @@ namespace Arina4SoftwareModel::ROM {
     void RomController::RomControllerLoop() {
         spdlog::info("[RomController] Starting ROM controller processing loop...");
 
-        while (!stop_rom_controller_loop_) {
-            Common::Memory::DataByteMessage data_byte_message;
+        while (true) {
+            Common::Memory::DataByteMessage data_byte_message{};
 
             {  // protected by mutex
                 std::unique_lock<std::mutex> lock(rom_cache_mutex_);
@@ -117,18 +117,22 @@ namespace Arina4SoftwareModel::ROM {
                 rom_cache_.pop();
             }  // protected by mutex
 
-            if (data_byte_message.operation == Common::Memory::MemoryOperation::Write) {
-                data_byte_message.success = rom_->Write(data_byte_message.offset, data_byte_message.value);
-            }
-
-            if ((data_byte_message.operation == Common::Memory::MemoryOperation::Read)) {
-                std::optional<uint8_t> read_byte = rom_->Read(data_byte_message.offset);
-
-                if (read_byte != std::nullopt) {
-                    data_byte_message.success = true;
-                } else {
-                    data_byte_message.success = false;
+            switch (data_byte_message.operation) {
+                case Common::Memory::MemoryOperation::Write:
+                    data_byte_message.success = rom_->Write(data_byte_message.offset, data_byte_message.value);
+                    break;
+                case Common::Memory::MemoryOperation::Read: {
+                    const auto read_byte = rom_->Read(data_byte_message.offset);
+                    data_byte_message.success = read_byte.has_value();
+                    if (read_byte) {
+                        data_byte_message.value = *read_byte;
+                    }
+                    break;
                 }
+                default:
+                    data_byte_message.success = false;
+                    spdlog::error("[RomController] Unsupported memory operation");
+                    break;
             }
 
             herkus_bus_.Publish(Common::HerkusBusTopics::kRomReplyTopic, Herkus::json(data_byte_message));
