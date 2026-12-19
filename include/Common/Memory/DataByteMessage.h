@@ -33,25 +33,44 @@
 #pragma once
 
 #include <cstdint>
+#include <limits>
+#include <stdexcept>
 
 #include "MemoryOperation.h"
 #include "nlohmann/json.hpp"
 
 namespace Arina4SoftwareModel::Common::Memory {
     struct DataByteMessage {
-        uint8_t offset;
-        uint8_t value;
-        MemoryOperation operation;
-        bool success;
+        std::uint16_t offset{};
+        std::uint8_t value{};
+        MemoryOperation operation{MemoryOperation::Read};
+        bool success{false};
     };
 
     inline void to_json(nlohmann::json& to_json_obj, const DataByteMessage& data_byte_message) {
-        to_json_obj = nlohmann::json{{"offset", data_byte_message.offset}, {"value", data_byte_message.value}};
+        to_json_obj = nlohmann::json{{"offset", data_byte_message.offset},
+                                     {"value", data_byte_message.value},
+                                     {"operation", data_byte_message.operation},
+                                     {"success", data_byte_message.success}};
     }
 
     inline void from_json(const nlohmann::json& from_json_obj, DataByteMessage& data_byte_message) {
-        from_json_obj.at("offset").get_to(data_byte_message.offset);
-        from_json_obj.at("value").get_to(data_byte_message.value);
+        const auto& offset = from_json_obj.at("offset");
+        if (!offset.is_number_integer() || offset < 0 || offset > std::numeric_limits<std::uint16_t>::max()) {
+            throw std::out_of_range("Memory offset is not a valid 16-bit unsigned integer");
+        }
+        const auto& value = from_json_obj.at("value");
+        if (!value.is_number_integer() || value < 0 || value > std::numeric_limits<std::uint8_t>::max()) {
+            throw std::out_of_range("Memory value is not a valid byte");
+        }
+        const auto& operation = from_json_obj.at("operation");
+        if (!operation.is_number_integer() || operation < std::numeric_limits<int>::min() || operation > std::numeric_limits<int>::max()) {
+            throw std::out_of_range("Memory operation is not a valid integer");
+        }
+        offset.get_to(data_byte_message.offset);
+        value.get_to(data_byte_message.value);
+        operation.get_to(data_byte_message.operation);
+        from_json_obj.at("success").get_to(data_byte_message.success);
     }
 
 }  // namespace Arina4SoftwareModel::Common::Memory
