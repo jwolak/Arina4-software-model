@@ -34,8 +34,8 @@
 
 #include <span>
 
-[[nodiscard]]
-Arina4SoftwareModel::InstructionDecoder::DecodeResult Arina4SoftwareModel::InstructionDecoder::InstructionDecoder::Decode(
-    std::span<const std::uint8_t> bytes) const {
-    // Implementation goes here
-}
+namespace Arina4SoftwareModel::InstructionDecoder {
+    [[nodiscard]] DecodeResult InstructionDecoder::Decode(std::span<const std::uint8_t> bytes) const {
+        // Implementation goes here
+    }
+}  // namespace Arina4SoftwareModel::InstructionDecoder

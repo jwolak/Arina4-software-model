@@ -38,17 +38,18 @@
 #include "spdlog/spdlog.h"
 
 namespace Arina4SoftwareModel::CPU {
-    Cpu::Cpu() : Cpu(Herkus::HerkusBus::getInstance()) {}
+    Cpu::Cpu() : Cpu(Herkus::HerkusBus::getInstance(), std::make_unique<InstructionDecoder::InstructionDecoder>()) {}
 
-    Cpu::Cpu(Herkus::IHerkusBus& herkus_bus)
+    Cpu::Cpu(Herkus::IHerkusBus& herkus_bus, std::unique_ptr<InstructionDecoder::InstructionDecoder> instruction_decoder)
         : is_initialized_{false},
           stop_cpu_execution_instruction_loop_{false},
           cpu_execute_instruction_thread_{},
           cpu_execute_instruction_mutex_{},
           cpu_execute_instruction_condition_variable_{},
-          herkus_bus_{herkus_bus} {}
+          herkus_bus_{herkus_bus},
+          instruction_decoder_{std::move(instruction_decoder)} {}
 
-    Cpu::~Cpu() {}
+    Cpu::~Cpu() = default;
 
     bool Cpu::Initialize() {
         spdlog::info("[Cpu] Initialize() called...");
@@ -102,7 +103,10 @@ namespace Arina4SoftwareModel::CPU {
     void Cpu::CpuExecuteInstructionLoop() {
         spdlog::info("[Cpu] Starting CPU instruction execution loop...");
         while (!stop_cpu_execution_instruction_loop_) {
-            Common::ALU::AluRequestMessage alu_request_message {};
+            // After fetching the complete instruction from ROM:
+            // const auto decode_result = instruction_decoder_->Decode(instruction_bytes);
+
+            Common::ALU::AluRequestMessage alu_request_message{};
             Common::ALU::AluReplyMessage alu_reply_message{};
 
             {  // protected by mutex

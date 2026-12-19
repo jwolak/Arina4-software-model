@@ -40,6 +40,7 @@
 #include "Common/ALU/AluReplyMessage.h"
 #include "Common/ALU/AluRequestMessage.h"
 #include "HerkusBus.hpp"
+#include "InstructionDecoder/InstructionDecoder.h"
 
 namespace Arina4SoftwareModel::CPU {
     class Cpu {
@@ -51,7 +52,7 @@ namespace Arina4SoftwareModel::CPU {
         void StopCpu();
 
       protected:
-        Cpu(Herkus::IHerkusBus& herkus_bus);
+        Cpu(Herkus::IHerkusBus& herkus_bus, std::unique_ptr<InstructionDecoder::InstructionDecoder> instruction_decoder);
         void CpuExecuteInstructionLoop();
 
       private:
@@ -63,5 +64,6 @@ namespace Arina4SoftwareModel::CPU {
         Herkus::IHerkusBus& herkus_bus_;
         std::queue<Common::ALU::AluRequestMessage> alu_request_queue_;
         std::queue<Common::ALU::AluReplyMessage> alu_reply_queue_;
+        std::unique_ptr<InstructionDecoder::InstructionDecoder> instruction_decoder_;
     };
 }  // namespace Arina4SoftwareModel::CPU
