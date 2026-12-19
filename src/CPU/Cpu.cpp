@@ -121,6 +121,29 @@ namespace Arina4SoftwareModel::CPU {
     void Cpu::CpuExecuteInstructionLoop() {
         spdlog::info("[Cpu] Starting CPU instruction execution loop...");
         while (!stop_cpu_execution_instruction_loop_) {
+            Common::Memory::DataByteMessage reply{};
+            Common::Memory::DataByteMessage request{program_counter_, 0, Common::Memory::MemoryOperation::Read, false};
+            herkus_bus_.Publish(Common::HerkusBusTopics::kRomRequestTopic, Herkus::json(request));
+
+            {
+                std::unique_lock<std::mutex> lock(cpu_execute_instruction_mutex_);
+                cpu_execute_instruction_condition_variable_.wait(lock, [this] { return stop_cpu_execution_instruction_loop_ || !rom_reply_queue_.empty(); });
+
+                if (stop_cpu_execution_instruction_loop_) {
+                    return;
+                }
+
+                reply = rom_reply_queue_.front();
+                rom_reply_queue_.pop();
+            }
+
+            if (!reply.success) {
+                spdlog::error("[Cpu] ROM read failed at {}", reply.offset);
+                return;
+            }
+
+            const uint8_t instruction_byte = reply.value;
+
             // After fetching the complete instruction from ROM:
             // const auto decode_result = instruction_decoder_->Decode(instruction_bytes);
 
