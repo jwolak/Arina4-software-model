@@ -32,6 +32,9 @@
 
 #pragma once
 
+#include <cstdint>
+#include <optional>
+
 #include "RegisterIndex.h"
 
 namespace Arina4SoftwareModel::Regs {
@@ -41,7 +44,7 @@ namespace Arina4SoftwareModel::Regs {
     class IRegisters {
       public:
         virtual ~IRegisters() = default;
-        virtual RegWidth Read(RegisterIndex reg_idx) = 0;
-        virtual void Write(RegisterIndex reg_idx, RegWidth value) = 0;
+        virtual std::optional<RegWidth> Read(RegisterIndex reg_idx) = 0;
+        virtual bool Write(RegisterIndex reg_idx, RegWidth value) = 0;
     };
 }  // namespace Arina4SoftwareModel::Regs

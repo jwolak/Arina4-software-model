@@ -43,14 +43,114 @@ namespace Arina4SoftwareModel::Regs {
         : is_initialized_{false},
           stop_registers_mux_loop_{false},
           registers_mux_thread_{},
-          registers_mutex_{},
+          registers_mux_cache_mutex_{},
+          registers_condition_variable_{},
           herkus_bus_(herkus_bus),
           registers_{std::move(registers)},
           registers_mux_cache_{} {}
 
-    bool RegistersMux::Initialize() {}
-    bool RegistersMux::StartRegistersMux() {}
-    void RegistersMux::StopRegistersMux() {}
-    void RegistersMux::RegistersMuxLoop() {}
+    RegistersMux::~RegistersMux() { StopRegistersMux(); }
+
+    bool RegistersMux::Initialize() {
+        if (is_initialized_) {
+            return true;
+        }
+        if (!registers_) {
+            spdlog::error("[RegistersMux] Cannot initialize without a register bank");
+            return false;
+        }
+
+        spdlog::info("[RegistersMux] Initialize() called...");
+
+        spdlog::info("[RegistersMux] Subscribe to the register request topic on the HerkusBus");
+        herkus_bus_.Subscribe(Common::HerkusBusTopics::kRegisterRequestTopic, [this](const std::string& topic, const nlohmann::json& message_payload) {
+            spdlog::debug("[RegistersMux] Received message on topic {}: {}", topic, message_payload.dump());
+            Common::Registers::RegisterMessage registers_message = message_payload.get<Common::Registers::RegisterMessage>();
+
+            {  // protected by mutex
+                std::lock_guard<std::mutex> lock(registers_mux_cache_mutex_);
+                registers_mux_cache_.push(registers_message);
+            }  // protected by mutex
+
+            spdlog::debug("[RegistersMux] Notifying RegistersMux processing loop about new data byte message");
+            registers_condition_variable_.notify_one();
+        });
+
+        is_initialized_ = true;
+        spdlog::debug("[RegistersMux] is_initialized_ set to true");
+
+        spdlog::info("[RegistersMux] RegistersMux initialized successfully");
+        return true;
+    }
+
+    bool RegistersMux::StartRegistersMux() {
+        if (!is_initialized_) {
+            spdlog::error("[RegistersMux] Cannot start RegistersMux loop: not initialized");
+            return false;
+        }
+
+        std::lock_guard<std::mutex> lock(registers_mux_cache_mutex_);
+        if (registers_mux_thread_.joinable()) {
+            spdlog::error("[RegistersMux] Cannot start: processing loop is already running");
+            return false;
+        }
+
+        stop_registers_mux_loop_ = false;
+        registers_mux_thread_ = std::thread(&RegistersMux::RegistersMuxLoop, this);
+        spdlog::info("[RegistersMux] RegistersMux loop started");
+        return true;
+    }
+
+    void RegistersMux::StopRegistersMux() {
+        {
+            std::lock_guard<std::mutex> lock(registers_mux_cache_mutex_);
+            stop_registers_mux_loop_ = true;
+        }
+        registers_condition_variable_.notify_all();
+        if (registers_mux_thread_.joinable()) {
+            registers_mux_thread_.join();
+        }
+        spdlog::info("[RegistersMux] RegistersMux loop stopped");
+    }
+
+    void RegistersMux::RegistersMuxLoop() {
+        spdlog::info("[RegistersMux] Starting register processing loop...");
+
+        while (true) {
+            Common::Registers::RegisterMessage register_message{};
+
+            {  // protected by mutex
+                std::unique_lock<std::mutex> lock(registers_mux_cache_mutex_);
+                registers_condition_variable_.wait(lock, [this] { return stop_registers_mux_loop_ || !registers_mux_cache_.empty(); });
+
+                if (stop_registers_mux_loop_) {
+                    return;
+                }
+
+                register_message = registers_mux_cache_.front();
+                registers_mux_cache_.pop();
+            }  // protected by mutex
+
+            switch (register_message.operation) {
+                case Common::Registers::RegisterOperation::Write:
+                    register_message.success = registers_->Write(register_message.register_idx, register_message.value);
+                    break;
+                case Common::Registers::RegisterOperation::Read: {
+                    const std::optional<RegWidth> value = registers_->Read(register_message.register_idx);
+                    register_message.success = value.has_value();
+                    if (value) {
+                        register_message.value = *value;
+                    }
+                    break;
+                }
+                default:
+                    register_message.success = false;
+                    spdlog::error("[RegistersMux] Received an unsupported register operation");
+                    break;
+            }
+
+            herkus_bus_.Publish(Common::HerkusBusTopics::kRegisterReplyTopic, Herkus::json(register_message));
+        }
+    }
 
 }  // namespace Arina4SoftwareModel::Regs

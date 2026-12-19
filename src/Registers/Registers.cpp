@@ -39,8 +39,23 @@ namespace Arina4SoftwareModel::Regs {
 
     std::array<RegWidth, static_cast<std::size_t>(RegisterIndex::NumberOfRegs)>& Registers::GetRegisters() { return registers_; }
 
-    RegWidth Registers::Read(RegisterIndex reg_idx) { return registers_[static_cast<std::size_t>(reg_idx)]; }
+    std::optional<RegWidth> Registers::Read(RegisterIndex reg_idx) {
+        const auto index = static_cast<std::size_t>(reg_idx);
+        if (index >= registers_.size()) {
+            return std::nullopt;
+        }
 
-    void Registers::Write(RegisterIndex reg_idx, RegWidth value) { registers_[static_cast<std::size_t>(reg_idx)] = value; }
+        return registers_[index];
+    }
+
+    bool Registers::Write(RegisterIndex reg_idx, RegWidth value) {
+        const auto index = static_cast<std::size_t>(reg_idx);
+        if (index >= registers_.size()) {
+            return false;
+        }
+
+        registers_[index] = value;
+        return true;
+    }
 
 }  // namespace Arina4SoftwareModel::Regs

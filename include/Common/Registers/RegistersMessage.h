@@ -34,22 +34,32 @@
 
 #include <cstdint>
 
+#include "Registers/RegisterIndex.h"
 #include "RegisterOperation.h"
 #include "nlohmann/json.hpp"
 
 namespace Arina4SoftwareModel::Common::Registers {
     struct RegisterMessage {
-        uint8_t value;
-        RegisterOperation operation;
-        bool success;
+        uint8_t value{};
+        Regs::RegisterIndex register_idx{Regs::RegisterIndex::AC};
+        RegisterOperation operation{RegisterOperation::Read};
+        bool success{false};
     };
 
-    inline void to_json(nlohmann::json& to_json_obj, const RegisterMessage& data_byte_message) {
-        to_json_obj = nlohmann::json{{"value", data_byte_message.value}};
+    inline void to_json(nlohmann::json& to_json_obj, const RegisterMessage& register_message) {
+        to_json_obj = nlohmann::json{{"register_idx", register_message.register_idx},
+                                     {"value", register_message.value},
+                                     {"operation", register_message.operation},
+                                     {"success", register_message.success}};
     }
 
-    inline void from_json(const nlohmann::json& from_json_obj, RegisterMessage& data_byte_message) {
-        from_json_obj.at("value").get_to(data_byte_message.value);
+    inline void from_json(const nlohmann::json& from_json_obj, RegisterMessage& register_message) {
+        from_json_obj.at("register_idx").get_to(register_message.register_idx);
+        from_json_obj.at("value").get_to(register_message.value);
+        from_json_obj.at("operation").get_to(register_message.operation);
+        if (from_json_obj.contains("success")) {
+            from_json_obj.at("success").get_to(register_message.success);
+        }
     }
 
 }  // namespace Arina4SoftwareModel::Common::Registers
