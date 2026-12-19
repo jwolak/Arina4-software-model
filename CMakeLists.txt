@@ -153,6 +153,7 @@ set (SOURCE_LIST
     ${PROJECT_SRC_DIR}/ProgramLoader/FileHandler.cpp
     ${PROJECT_SRC_DIR}/Registers/RegistersMux.cpp
     ${PROJECT_SRC_DIR}/Registers/Registers.cpp
+    ${PROJECT_SRC_DIR}/InstructionDecoder/InstructionDecoder.cpp
 )
 message(STATUS "\n *********** Source files list *********** \n")
 foreach(src_file IN LISTS SOURCE_LIST)
