@@ -34,6 +34,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 #include "IRegisters.h"
 #include "RegisterIndex.h"
@@ -44,8 +45,8 @@ namespace Arina4SoftwareModel::Regs {
       public:
         Registers();
 
-        RegWidth Read(RegisterIndex reg_idx) override;
-        void Write(RegisterIndex reg_idx, RegWidth value) override;
+        std::optional<RegWidth> Read(RegisterIndex reg_idx) override;
+        bool Write(RegisterIndex reg_idx, RegWidth value) override;
 
       protected:
         std::array<RegWidth, static_cast<std::size_t>(RegisterIndex::NumberOfRegs)>& GetRegisters();

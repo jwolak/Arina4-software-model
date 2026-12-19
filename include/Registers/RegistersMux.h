@@ -46,6 +46,7 @@ namespace Arina4SoftwareModel::Regs {
     class RegistersMux {
       public:
         RegistersMux();
+        ~RegistersMux();
         bool Initialize();
         bool StartRegistersMux();
         void StopRegistersMux();

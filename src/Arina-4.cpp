@@ -94,6 +94,11 @@ namespace Arina4SoftwareModel::arina4 {
             return false;
         }
 
+        if (registers_mux_->StartRegistersMux() == false) {
+            spdlog::error("[Arina4] Failed to start registers controller execution");
+            return false;
+        }
+
         if (cpu_->Initialize() == false) {
             spdlog::error("[Arina4] Cannot start CPU: not initialized");
             return false;
@@ -121,6 +126,7 @@ namespace Arina4SoftwareModel::arina4 {
     void Arina4::StopArina4() {
         cpu_->StopCpu();
         alu_->StopArithmeticAndLogicalUnit();
+        registers_mux_->StopRegistersMux();
         ram_controller_->StopRamController();
         rom_controller_->StopRomController();
     }
