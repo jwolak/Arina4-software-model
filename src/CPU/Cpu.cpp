@@ -40,6 +40,9 @@
 #include "spdlog/spdlog.h"
 
 namespace Arina4SoftwareModel::CPU {
+
+    using ArithmeticAndLogicalUnit::OperationCodes::OperationCodesType;
+
     Cpu::Cpu() : Cpu(Herkus::HerkusBus::getInstance(), std::make_unique<InstructionDecoder::InstructionDecoder>()) {}
 
     Cpu::Cpu(Herkus::IHerkusBus& herkus_bus, std::unique_ptr<InstructionDecoder::InstructionDecoder> instruction_decoder)
@@ -137,7 +140,14 @@ namespace Arina4SoftwareModel::CPU {
 
     void Cpu::CpuExecuteInstructionLoop() {
         spdlog::info("[Cpu] Starting CPU instruction execution loop...");
-        while (!stop_cpu_execution_instruction_loop_) {
+        while (true) {
+            {
+                std::lock_guard<std::mutex> lock(cpu_execute_instruction_mutex_);
+                if (stop_cpu_execution_instruction_loop_) {
+                    return;
+                }
+            }
+
             Common::Memory::DataByteMessage reply{};
             Common::Memory::DataByteMessage request{program_counter_, 0, Common::Memory::MemoryOperation::Read, false};
             herkus_bus_.Publish(Common::HerkusBusTopics::kRomRequestTopic, Herkus::json(request));
@@ -173,27 +183,25 @@ namespace Arina4SoftwareModel::CPU {
             const Arina4SoftwareModel::InstructionDecoder::DecodedInstruction& decoded_instruction =
                 std::get<InstructionDecoder::DecodedInstruction>(decode_result);
 
-            Common::ALU::AluRequestMessage alu_request_message{};
-            Common::ALU::AluReplyMessage alu_reply_message{};
+            switch (decoded_instruction.opcode) {
+                case OperationCodesType::LDI: {
+                    const auto* operand = std::get_if<InstructionDecoder::ImmediateOperand>(&decoded_instruction.operand);
+                    if (!operand) {
+                        spdlog::error("[Cpu] LDI requires an immediate operand");
+                        return;
+                    }
 
-            {  // protected by mutex
-                std::unique_lock<std::mutex> lock(cpu_execute_instruction_mutex_);
-                cpu_execute_instruction_condition_variable_.wait(lock, [this] { return stop_cpu_execution_instruction_loop_ || !alu_reply_queue_.empty(); });
-
-                if (stop_cpu_execution_instruction_loop_) {
-                    return;
+                    if (!WriteRegister(Regs::RegisterIndex::AC, operand->value)) {
+                        return;
+                    }
+                    break;
                 }
+                default:
+                    spdlog::error("[Cpu] Instruction execution is not implemented");
+                    return;
+            }
 
-                alu_request_message = alu_request_queue_.front();
-                alu_request_queue_.pop();
-
-                alu_reply_message = alu_reply_queue_.front();
-                alu_reply_queue_.pop();
-            }  // protected by mutex
-
-            // Process ALU reply message
-
-            herkus_bus_.Publish(Common::HerkusBusTopics::kAluRequestTopic, Herkus::json(alu_request_message));
+            program_counter_ += decoded_instruction.length;
         }
     }
 
