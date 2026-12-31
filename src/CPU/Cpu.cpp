@@ -56,7 +56,9 @@ namespace Arina4SoftwareModel::CPU {
           program_counter_{0},
           rom_reply_queue_{},
           register_reply_queue_{},
-          next_alu_sequence_number_{0} {}
+          next_alu_sequence_number_{0},
+          zero_flag_{false},
+          carry_flag_{false} {}
 
     Cpu::~Cpu() = default;
 
@@ -195,6 +197,8 @@ namespace Arina4SoftwareModel::CPU {
                     if (!WriteRegister(Regs::RegisterIndex::AC, operand->value)) {
                         return;
                     }
+
+                    zero_flag_ = (operand->value == 0);
                     break;
                 }
 
@@ -216,6 +220,46 @@ namespace Arina4SoftwareModel::CPU {
                     if (!WriteRegister(destination, *accumulator)) {
                         return;
                     }
+                    break;
+                }
+
+                case OperationCodesType::ADD: {
+                    const auto* operand = std::get_if<InstructionDecoder::RegisterOperand>(&decoded_instruction.operand);
+
+                    if (!operand || operand->index > 3) {
+                        spdlog::error("[Cpu] ADD requires a valid register operand");
+                        return;
+                    }
+
+                    const Regs::RegisterIndex source_register =
+                        static_cast<Regs::RegisterIndex>(static_cast<std::uint8_t>(Regs::RegisterIndex::R0) + operand->index);
+
+                    const std::optional<std::uint8_t> accumulator = ReadRegister(Regs::RegisterIndex::AC);
+                    if (!accumulator) {
+                        return;
+                    }
+
+                    const std::optional<std::uint8_t> register_value = ReadRegister(source_register);
+                    if (!register_value) {
+                        return;
+                    }
+
+                    const std::optional<Common::ALU::AluReplyMessage> result = ExecuteAluOperation("ADD", *accumulator, *register_value);
+                    if (!result) {
+                        return;
+                    }
+
+                    if (result->result > 0x0F) {
+                        spdlog::error("[Cpu] ALU returned an invalid 4-bit result");
+                        return;
+                    }
+
+                    if (!WriteRegister(Regs::RegisterIndex::AC, static_cast<std::uint8_t>(result->result))) {
+                        return;
+                    }
+
+                    zero_flag_ = result->zero_flag;
+                    carry_flag_ = result->carry_flag;
                     break;
                 }
 

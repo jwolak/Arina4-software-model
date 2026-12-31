@@ -76,5 +76,7 @@ namespace Arina4SoftwareModel::CPU {
         std::queue<Common::Memory::DataByteMessage> rom_reply_queue_;
         std::queue<Common::Registers::RegisterMessage> register_reply_queue_;
         std::uint32_t next_alu_sequence_number_;
+        bool zero_flag_;
+        bool carry_flag_;
     };
 }  // namespace Arina4SoftwareModel::CPU
