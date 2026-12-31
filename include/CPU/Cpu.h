@@ -36,6 +36,7 @@
 #include <mutex>
 #include <optional>
 #include <queue>
+#include <string>
 #include <thread>
 
 #include "Common/ALU/AluReplyMessage.h"
@@ -59,6 +60,7 @@ namespace Arina4SoftwareModel::CPU {
         void CpuExecuteInstructionLoop();
         bool WriteRegister(Regs::RegisterIndex register_index, std::uint8_t value);
         std::optional<std::uint8_t> ReadRegister(Regs::RegisterIndex register_index);
+        std::optional<Common::ALU::AluReplyMessage> ExecuteAluOperation(const std::string& operation, std::uint8_t accumulator, std::uint8_t operand);
 
       private:
         bool is_initialized_;
@@ -73,5 +75,6 @@ namespace Arina4SoftwareModel::CPU {
         uint16_t program_counter_;
         std::queue<Common::Memory::DataByteMessage> rom_reply_queue_;
         std::queue<Common::Registers::RegisterMessage> register_reply_queue_;
+        std::uint32_t next_alu_sequence_number_;
     };
 }  // namespace Arina4SoftwareModel::CPU

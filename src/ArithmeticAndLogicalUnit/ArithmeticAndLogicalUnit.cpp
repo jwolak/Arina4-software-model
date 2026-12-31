@@ -121,6 +121,7 @@ namespace Arina4SoftwareModel::ArithmeticAndLogicalUnit {
             Common::ALU::AluReplyMessage alu_request_result =
                 alu_executor_->Execute(alu_request_message.operation_code, alu_request_message.acc, alu_request_message.operand_b);
 
+            alu_request_result.operation_sequence_number = alu_request_message.operation_sequence_number;
             herkus_bus_.Publish(Common::HerkusBusTopics::kAluReplyTopic, Herkus::json(alu_request_result));
         }
     }

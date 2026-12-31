@@ -55,7 +55,8 @@ namespace Arina4SoftwareModel::CPU {
           instruction_decoder_{std::move(instruction_decoder)},
           program_counter_{0},
           rom_reply_queue_{},
-          register_reply_queue_{} {}
+          register_reply_queue_{},
+          next_alu_sequence_number_{0} {}
 
     Cpu::~Cpu() = default;
 
@@ -277,6 +278,30 @@ namespace Arina4SoftwareModel::CPU {
         }
 
         return reply.value;
+    }
+
+    std::optional<Common::ALU::AluReplyMessage> Cpu::ExecuteAluOperation(const std::string& operation, std::uint8_t accumulator, std::uint8_t operand) {
+        Common::ALU::AluRequestMessage request{operation, accumulator, operand, next_alu_sequence_number_++};
+
+        herkus_bus_.Publish(Common::HerkusBusTopics::kAluRequestTopic, Herkus::json(request));
+
+        std::unique_lock<std::mutex> lock(cpu_execute_instruction_mutex_);
+        cpu_execute_instruction_condition_variable_.wait(lock, [this] { return stop_cpu_execution_instruction_loop_ || !alu_reply_queue_.empty(); });
+
+        if (stop_cpu_execution_instruction_loop_) {
+            return std::nullopt;
+        }
+
+        const auto reply = alu_reply_queue_.front();
+        alu_reply_queue_.pop();
+        lock.unlock();
+
+        if (reply.operation_sequence_number != request.operation_sequence_number || reply.operation_code != request.operation_code || reply.status != "OK") {
+            spdlog::error("[Cpu] ALU operation failed or received unexpected reply");
+            return std::nullopt;
+        }
+
+        return reply;
     }
 
 }  // namespace Arina4SoftwareModel::CPU
