@@ -38,7 +38,7 @@
 #include "OperationCodes/OperationCodesType.h"
 
 namespace Arina4SoftwareModel::InstructionDecoder {
-    enum class DecodeError { EmptyInput, TruncatedInstruction, ReservedBitsSet };
+    enum class DecodeError { EmptyInput, TruncatedInstruction, ReservedBitsSet, UnsupportedOpcode };
 
     struct NoOperand {};
     struct ImmediateOperand {

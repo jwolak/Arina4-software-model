@@ -48,7 +48,7 @@ namespace Arina4SoftwareModel::ArithmeticAndLogicalUnit::ALUExecutor {
 
         OperationCodes::OperationCodesType operation_code_type = operation_codes_->getOperationCode(operation_code);
 
-        Common::ALU::AluReplyMessage alu_reply_message {};
+        Common::ALU::AluReplyMessage alu_reply_message{};
 
         switch (operation_code_type) {
             case OperationCodes::OperationCodesType::NOP:
@@ -66,10 +66,22 @@ namespace Arina4SoftwareModel::ArithmeticAndLogicalUnit::ALUExecutor {
                 acc = operand_b;
                 break;
 
-            case OperationCodes::OperationCodesType::ADD:
-                spdlog::debug("ADD operation executed");
-                acc = acc + operand_b;
+            case OperationCodes::OperationCodesType::ADD: {
+                alu_reply_message.operation_code = operation_code;
+
+                if (acc > 0x0F || operand_b > 0x0F) {
+                    spdlog::error("ADD operands must be 4-bit values");
+                    alu_reply_message.status = "error";
+                    break;
+                }
+
+                const uint32_t sum = acc + operand_b;
+                alu_reply_message.result = sum & 0x0F;
+                alu_reply_message.carry_flag = sum > 0x0F;
+                alu_reply_message.zero_flag = (alu_reply_message.result == 0);
+                alu_reply_message.status = "OK";
                 break;
+            }
 
             case OperationCodes::OperationCodesType::SUB:
                 spdlog::debug("SUB operation executed");
