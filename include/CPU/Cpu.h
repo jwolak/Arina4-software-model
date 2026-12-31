@@ -34,6 +34,7 @@
 
 #include <condition_variable>
 #include <mutex>
+#include <optional>
 #include <queue>
 #include <thread>
 
@@ -57,6 +58,7 @@ namespace Arina4SoftwareModel::CPU {
         Cpu(Herkus::IHerkusBus& herkus_bus, std::unique_ptr<InstructionDecoder::InstructionDecoder> instruction_decoder);
         void CpuExecuteInstructionLoop();
         bool WriteRegister(Regs::RegisterIndex register_index, std::uint8_t value);
+        std::optional<std::uint8_t> ReadRegister(Regs::RegisterIndex register_index);
 
       private:
         bool is_initialized_;
