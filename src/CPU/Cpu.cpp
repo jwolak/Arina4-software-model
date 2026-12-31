@@ -32,6 +32,8 @@
 
 #include "CPU/Cpu.h"
 
+#include <array>
+
 #include "Common/ALU/AluReplyMessage.h"
 #include "Common/ALU/AluRequestMessage.h"
 #include "Common/HerkusBusTopics.h"
@@ -145,7 +147,16 @@ namespace Arina4SoftwareModel::CPU {
             const uint8_t instruction_byte = reply.value;
 
             // After fetching the complete instruction from ROM:
-            // const auto decode_result = instruction_decoder_->Decode(instruction_bytes);
+            const std::array<std::uint8_t, 1> instruction_bytes{instruction_byte};
+            const Arina4SoftwareModel::InstructionDecoder::DecodeResult decode_result = instruction_decoder_->Decode(instruction_bytes);
+
+            if (const auto* error = std::get_if<InstructionDecoder::DecodeError>(&decode_result)) {
+                spdlog::error("[Cpu] Instruction decode failed: {}", static_cast<int>(*error));
+                return;
+            }
+
+            const Arina4SoftwareModel::InstructionDecoder::DecodedInstruction& decoded_instruction =
+                std::get<InstructionDecoder::DecodedInstruction>(decode_result);
 
             Common::ALU::AluRequestMessage alu_request_message{};
             Common::ALU::AluReplyMessage alu_reply_message{};
