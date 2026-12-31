@@ -34,8 +34,34 @@
 
 #include <span>
 
+#include "OperationCodes/OperationCodesType.h"
+
 namespace Arina4SoftwareModel::InstructionDecoder {
     [[nodiscard]] DecodeResult InstructionDecoder::Decode(std::span<const std::uint8_t> bytes) const {
-        // Implementation goes here
+        if (bytes.empty()) {
+            return DecodeError::EmptyInput;
+        }
+
+        const std::uint8_t byte = bytes[0];
+        const std::uint8_t opcode = byte >> 4;
+        const std::uint8_t operand = byte & 0x0F;
+
+        switch (opcode) {
+            case 0x1:  // LDI A, imm4
+                return DecodedInstruction{ArithmeticAndLogicalUnit::OperationCodes::OperationCodesType::LDI, ImmediateOperand{operand}, 1};
+
+            case 0x2:  // ADD A, Rn
+            case 0x5:  // MOV Rn, A
+                if ((operand & 0x0C) != 0) {
+                    return DecodeError::ReservedBitsSet;
+                }
+
+                return DecodedInstruction{opcode == 0x2 ? ArithmeticAndLogicalUnit::OperationCodes::OperationCodesType::ADD
+                                                        : ArithmeticAndLogicalUnit::OperationCodes::OperationCodesType::MOV_FROM_ACC_TO_REG,
+                                          RegisterOperand{static_cast<std::uint8_t>(operand & 0x03)}, 1};
+
+            default:
+                return DecodeError::UnsupportedOpcode;
+        }
     }
 }  // namespace Arina4SoftwareModel::InstructionDecoder
