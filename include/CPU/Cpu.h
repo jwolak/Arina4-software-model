@@ -56,6 +56,7 @@ namespace Arina4SoftwareModel::CPU {
       protected:
         Cpu(Herkus::IHerkusBus& herkus_bus, std::unique_ptr<InstructionDecoder::InstructionDecoder> instruction_decoder);
         void CpuExecuteInstructionLoop();
+        bool WriteRegister(Regs::RegisterIndex register_index, std::uint8_t value);
 
       private:
         bool is_initialized_;

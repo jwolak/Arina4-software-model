@@ -197,4 +197,30 @@ namespace Arina4SoftwareModel::CPU {
         }
     }
 
+    bool Cpu::WriteRegister(Regs::RegisterIndex register_index, std::uint8_t value) {
+        Common::Registers::RegisterMessage request{value, register_index, Common::Registers::RegisterOperation::Write, false};
+
+        herkus_bus_.Publish(Common::HerkusBusTopics::kRegisterRequestTopic, Herkus::json(request));
+
+        // protected by mutex
+        std::unique_lock<std::mutex> lock(cpu_execute_instruction_mutex_);
+        cpu_execute_instruction_condition_variable_.wait(lock, [this] { return stop_cpu_execution_instruction_loop_ || !register_reply_queue_.empty(); });
+
+        if (stop_cpu_execution_instruction_loop_) {
+            return false;
+        }
+
+        const auto reply = register_reply_queue_.front();
+        register_reply_queue_.pop();
+        lock.unlock();
+        // protected by mutex
+
+        if (!reply.success || reply.register_idx != register_index || reply.operation != Common::Registers::RegisterOperation::Write) {
+            spdlog::error("[Cpu] Register write failed or received unexpected reply");
+            return false;
+        }
+
+        return true;
+    }
+
 }  // namespace Arina4SoftwareModel::CPU
