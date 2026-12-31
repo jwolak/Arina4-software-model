@@ -196,6 +196,28 @@ namespace Arina4SoftwareModel::CPU {
                     }
                     break;
                 }
+
+                case OperationCodesType::MOV_FROM_ACC_TO_REG: {
+                    const auto* operand = std::get_if<InstructionDecoder::RegisterOperand>(&decoded_instruction.operand);
+
+                    if (!operand || operand->index > 3) {
+                        spdlog::error("[Cpu] MOV requires a valid register operand");
+                        return;
+                    }
+
+                    const auto accumulator = ReadRegister(Regs::RegisterIndex::AC);
+                    if (!accumulator) {
+                        return;
+                    }
+
+                    const auto destination = static_cast<Regs::RegisterIndex>(static_cast<std::uint8_t>(Regs::RegisterIndex::R0) + operand->index);
+
+                    if (!WriteRegister(destination, *accumulator)) {
+                        return;
+                    }
+                    break;
+                }
+
                 default:
                     spdlog::error("[Cpu] Instruction execution is not implemented");
                     return;
