@@ -51,7 +51,8 @@ namespace Arina4SoftwareModel::CPU {
           herkus_bus_{herkus_bus},
           instruction_decoder_{std::move(instruction_decoder)},
           program_counter_{0},
-          rom_reply_queue_{} {}
+          rom_reply_queue_{},
+          register_reply_queue_{} {}
 
     Cpu::~Cpu() = default;
 
@@ -85,6 +86,20 @@ namespace Arina4SoftwareModel::CPU {
             }  // protected by mutex
 
             spdlog::debug("[Cpu] Notifying ALU processing loop about new ALU reply message");
+            cpu_execute_instruction_condition_variable_.notify_one();
+        });
+
+        spdlog::info("[Cpu] Subscribing to Register reply topic...");
+        herkus_bus_.Subscribe(Common::HerkusBusTopics::kRegisterReplyTopic, [this](const std::string& topic, const nlohmann::json& payload) {
+            spdlog::debug("[Cpu] Register reply on {}: {}", topic, payload.dump());
+
+            auto reply = payload.get<Common::Registers::RegisterMessage>();
+
+            {  // protected by mutex
+                std::lock_guard<std::mutex> lock(cpu_execute_instruction_mutex_);
+                register_reply_queue_.push(reply);
+            }  // protected by mutex
+
             cpu_execute_instruction_condition_variable_.notify_one();
         });
 

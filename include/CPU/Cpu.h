@@ -40,6 +40,7 @@
 #include "Common/ALU/AluReplyMessage.h"
 #include "Common/ALU/AluRequestMessage.h"
 #include "Common/Memory/DataByteMessage.h"
+#include "Common/Registers/RegistersMessage.h"
 #include "HerkusBus.hpp"
 #include "InstructionDecoder/InstructionDecoder.h"
 
@@ -68,5 +69,6 @@ namespace Arina4SoftwareModel::CPU {
         std::unique_ptr<InstructionDecoder::InstructionDecoder> instruction_decoder_;
         uint16_t program_counter_;
         std::queue<Common::Memory::DataByteMessage> rom_reply_queue_;
+        std::queue<Common::Registers::RegisterMessage> register_reply_queue_;
     };
 }  // namespace Arina4SoftwareModel::CPU
