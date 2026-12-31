@@ -260,6 +260,9 @@ namespace Arina4SoftwareModel::CPU {
 
                     zero_flag_ = result->zero_flag;
                     carry_flag_ = result->carry_flag;
+
+                    spdlog::info("[Cpu] ADD result: AC={}, Z={}, C={}", result->result, zero_flag_, carry_flag_);
+
                     break;
                 }
 
